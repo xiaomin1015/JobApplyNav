@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Apply Navigator</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Job Apply Navigator</h1>
+      <span id="status-badge" class="badge idle">Idle</span>
+    </header>
+
+    <section class="controls">
+      <button id="btn-start" class="primary">▶ Start Autofill</button>
+      <button id="btn-stop" class="secondary" disabled>■ Stop</button>
+    </section>
+
+    <section class="log-section">
+      <p class="log-label">Status</p>
+      <div id="log-output" class="log-box">Waiting to start…</div>
+    </section>
+
+    <footer>
+      <small>Requires Simplify extension to be installed & signed in.</small>
+    </footer>
+  </div>
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

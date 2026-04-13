@@ -1,0 +1,8 @@
+# Private config — contains credentials, never commit
+src/content/config.js
+
+# OS
+.DS_Store
+
+# Editor
+.vscode/settings.json

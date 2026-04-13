@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "Job Apply Navigator",
+  "version": "0.1.0",
+  "description": "Automates job application navigation by interacting with Simplify autofill and advancing multi-page forms.",
+
+  "permissions": ["activeTab", "scripting", "storage", "tabs"],
+
+  "host_permissions": ["<all_urls>"],
+
+  "background": {
+    "service_worker": "src/background/background.js"
+  },
+
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.myworkdayjobs.com/*",
+        "*://*.greenhouse.io/*",
+        "*://*.lever.co/*",
+        "*://*.icims.com/*",
+        "*://*.oraclecloud.com/*",
+        "*://*.oracle.com/*",
+        "*://*.smartrecruiters.com/*",
+        "*://*.ashbyhq.com/*"
+      ],
+      "js": [
+        "src/content/config.js",
+        "src/content/utils.js",
+        "src/content/panel.js",
+        "src/content/workday-auth.js",
+        "src/content/simplify-bridge.js",
+        "src/content/page-navigator.js",
+        "src/content/personal-info.js",
+        "src/content/autofill.js",
+        "src/content/navigation.js",
+        "src/content/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+
+  "action": {
+    "default_popup": "popup/popup.html"
+  }
+}
