@@ -59,6 +59,19 @@ const ATS_CONFIGS = [
     searchIframes: true,
   },
   {
+    // SAP SuccessFactors — career5.successfactors.eu, successfactors.com
+    name: 'SAP SuccessFactors',
+    hostPattern: /successfactors\.(eu|com)/,
+    nextSelectors: [
+      'button[data-automation-id="button-next"]',
+      'button[id$="-next"]',
+      'button.sapMBtnEmphasized',
+      'button[title="Next"]',
+      'button[title="Continue"]',
+    ],
+    filterByText: ['next', 'continue', 'save', 'submit'],
+  },
+  {
     name: 'Generic',
     hostPattern: /.*/,
     nextSelectors: ['button[aria-label*="Next"]', 'button[aria-label*="Continue"]', 'button:not([disabled])'],
@@ -82,7 +95,7 @@ function findButton(selector, config) {
     try {
       for (const el of root.querySelectorAll(selector)) {
         if (!config.filterByText || config.filterByText.some(f => el.textContent.trim().toLowerCase().includes(f))) {
-          log(`findButton: "${selector}" found in ${Date.now() - start}ms`);
+          //log(`findButton: "${selector}" found in ${Date.now() - start}ms`);
           return el;
         }
       }
@@ -90,6 +103,62 @@ function findButton(selector, config) {
   }
   log(`findButton: "${selector}" not found (${Date.now() - start}ms)`);
   return null;
+}
+
+// ─── Workday progress bar ─────────────────────────────────────────────────────
+// Updates currentStep and currentStepName (globals in autofill.js).
+// The two try/catch blocks are independent — a missing label never affects { current, total }.
+//
+// Workday has two progress bar styles:
+//   style 1: <li data-automation-id="progressBarActiveStep|progressBarCompletedStep|progressBarInactiveStep">
+//              → active step is directly marked, findIndex on data-automation-id
+//   style 2: done steps contain a checkmark SVG (.wd-icon-container), no explicit active marker
+//              → current step = first <li> without .wd-icon-container
+//              → caveat: findIndex returns 0 (not -1) when NO items have .wd-icon-container,
+//                so this fallback only works correctly when at least one step is done
+//
+// Optional: pass originalStep to get a change-detection return value.
+//   Returns true  if step changed
+//   Returns false if unchanged, step not found, or no originalStep passed.
+function updateWorkdayStep(originalStep) {
+  try {
+    const items = [...document.querySelectorAll('ol[data-automation-id="progressBar"] li')];
+    if (items.length) {
+      const activeIdx = items.findIndex(li => li.getAttribute('data-automation-id') === 'progressBarActiveStep');
+      if (activeIdx !== -1) {
+        currentStep = { current: activeIdx + 1, total: items.length };
+      } else {
+        const idx = items.findIndex(li => !li.querySelector('.wd-icon-container'));
+        currentStep = { current: idx === -1 ? items.length : idx + 1, total: items.length };
+      }
+    } else {
+      currentStep = null;
+    }
+  } catch (_) {
+    currentStep = null;
+  }
+
+  if (!currentStep) return false;
+  if (originalStep && currentStep.current === originalStep.current) return false;
+
+  // Each <li> has two labels: [0] "step X of Y" (aria-live), [1] step name e.g. "Self Identify"
+  try {
+    const items = [...document.querySelectorAll('ol[data-automation-id="progressBar"] li')];
+    if (items.length) {
+      const activeIdx = items.findIndex(li => li.getAttribute('data-automation-id') === 'progressBarActiveStep');
+      const activeLi = activeIdx !== -1
+        ? items[activeIdx]
+        : (() => { const idx = items.findIndex(li => !li.querySelector('.wd-icon-container')); return idx === -1 ? items.at(-1) : items[idx]; })();
+      currentStepName = activeLi.querySelectorAll('label')[1]?.textContent.trim() || null;
+    } else {
+      currentStepName = null;
+    }
+  } catch (_) {
+    currentStepName = null;
+  }
+
+  if (!originalStep) return false;
+  return true;
 }
 
 // ─── Post-click self-check ─────────────────────────────────────────────────────
@@ -179,7 +248,7 @@ async function verifyNavigation(beforeSnap, { waitMs = 2000 } = {}) {
 // After clicking, verifies that navigation actually occurred; if not, logs blockers.
 async function clickNextButton({ timeoutMs = 12000 } = {}) {
   const config = detectATS();
-  log(`Detected ATS: ${config.name}`);
+  //log(`Detected ATS: ${config.name}`);
 
   return new Promise(resolve => {
     const deadline = Date.now() + timeoutMs;
@@ -188,7 +257,6 @@ async function clickNextButton({ timeoutMs = 12000 } = {}) {
       for (const sel of config.nextSelectors) {
         const btn = findButton(sel, config);
         if (btn) {
-          //log(`Next button found: "${btn.textContent.trim().slice(0, 40)}" disabled=${btn.disabled}`);
           if (!btn.disabled) {
             log(`Clicking Next [${config.name}]: "${btn.textContent.trim().slice(0, 30)}"`);
             btn.click();

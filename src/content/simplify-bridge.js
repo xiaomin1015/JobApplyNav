@@ -29,7 +29,6 @@ function getSimplifyRoot() {
   if (_cachedRoot) return _cachedRoot;
   const known = document.querySelector(SHADOW_HOST_SEL)?.shadowRoot;
   if (known) {
-		log('getSimplifyRoot: found via known selector');
 		_cachedRoot = known;
 		return known;
 	}
@@ -52,6 +51,13 @@ function queryFillButton() {
   return _cachedBtn;
 }
 
+// Simplify injects shadow hosts (.simplify-jobs-shadow-root) into multiple candidate
+// DOM locations eagerly (observed 5 on a live page), but only populates one with actual
+// panel HTML. All hosts get the same <link> stylesheet and an empty wrapper <div> as
+// boilerplate; the active host is the one whose wrapper <div> has children (the panel UI
+// with #fill-button inside).
+// getSimplifyRoot() already resolved the active shadow root (the one containing
+// #fill-button), so here we just skip past the <link>/<style> tags to reach that wrapper.
 function getSimplifyPanel() {
   if (_cachedPanel?.isConnected) {
 		return _cachedPanel;
@@ -75,7 +81,7 @@ function isSimplifyComplete() {
   return btn.disabled;
 }
 
-function waitForAutofillButton({ timeoutMs = 8000 } = {}) {
+function waitForAutofillButton({ timeoutMs = 10000 } = {}) {
   return new Promise((resolve, reject) => {
     const start = Date.now();
     const deadline = start + timeoutMs;
@@ -93,7 +99,7 @@ function waitForAutofillButton({ timeoutMs = 8000 } = {}) {
   });
 }
 
-function watchUntilComplete({ timeoutMs = 60000 } = {}) {
+function watchUntilComplete({ timeoutMs = 45000 } = {}) {
   return new Promise((resolve, reject) => {
     let settled = false;
     const done = () => {
@@ -110,7 +116,6 @@ function watchUntilComplete({ timeoutMs = 60000 } = {}) {
       clearInterval(pollInterval);
       observer.disconnect();
       reject(new Error(`Simplify did not complete within ${timeoutMs}ms`));
-			log('Simplify completion watch timed out', 'warn');
     }, timeoutMs);
 
     const pollInterval = setInterval(() => {
@@ -122,7 +127,7 @@ function watchUntilComplete({ timeoutMs = 60000 } = {}) {
       if (isSimplifyComplete()) { log('Simplify complete'); done(); }
     });
     observer.observe(root, { childList: true, subtree: true, characterData: true });
-    log(`Watching Simplify on: ${root === document.body ? 'body (fallback)...' : 'shadow root...'}`);
+    //log(`Watching Simplify on: ${root === document.body ? 'body (fallback)...' : 'shadow root...'}`);
   });
 }
 

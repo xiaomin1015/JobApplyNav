@@ -14,7 +14,6 @@ const PERSONAL_FIELD_MAP = [
 
 async function fillPersonalInfo() {
   // Search document + same-origin iframes (Workday uses iframes)
-	log('Filling personal info fields...');
   const roots = [document];
   for (const frame of document.querySelectorAll('iframe')) {
     try { if (frame.contentDocument) roots.push(frame.contentDocument); } catch (_) {}
@@ -34,7 +33,7 @@ async function fillPersonalInfo() {
         const el = root.querySelector(sel);
         if (el && !el.value) {
           fillInput(el, value);
-          log(`Filled personal field "${id}": "${value}"`);
+          //log(`Filled personal field "${id}": "${value}"`);
           filled++;
           break;
         }
@@ -142,7 +141,7 @@ async function answerFormerEmployeeQuestion() {
     }
   }
 
-  log('Former-employee question not found on this page');
+  //log('Former-employee question not found on this page');
 }
 
 // ─── Required checkboxes (e.g. Terms & Conditions) ───────────────────────────

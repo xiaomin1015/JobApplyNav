@@ -13,7 +13,7 @@ injectPanel();
 panelObserver.observe(document.body, { childList: true });
 log('Content script loaded');
 
-// Handle auth pages or auto-start autofill on form pages
+// Handle auth pages or auto-start filling
 tryWorkdaySignIn().then(wasAuthPage => {
   if (!wasAuthPage) {
     setTimeout(() => {

@@ -45,7 +45,7 @@ window.addEventListener('popstate', onUrlChange);
 setInterval(() => { if (location.href !== lastUrl) onUrlChange(); }, 800);
 
 // ─── Same-URL form transition watcher ────────────────────────────────────────
-// Workday sometimes navigates between form steps without changing the URL,
+// Workday navigates between form steps without changing the URL,
 // so pushState/popstate never fire. Watch for significant form content changes
 // and auto-start autofill when state is idle (e.g. after a manual Continue click).
 

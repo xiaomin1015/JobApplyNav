@@ -13,10 +13,10 @@ const CONTENT_FILES = [
   'src/content/panel.js',
   'src/content/workday-auth.js',
   'src/content/simplify-bridge.js',
-  'src/content/page-navigator.js',
+  'src/content/next-page.js',
   'src/content/personal-info.js',
   'src/content/autofill.js',
-  'src/content/navigation.js',
+  'src/content/new-page-watcher.js',
   'src/content/content.js',
 ];
 
@@ -44,7 +44,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 });
 
 // When a tab navigates (new page in multi-step form), re-inject content script if needed
-chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, _tab) => {
   if (changeInfo.status === 'complete' && activeTabs.has(tabId)) {
     chrome.tabs.sendMessage(tabId, { action: 'get_state' })
       .then(response => {
