@@ -12,7 +12,7 @@ let authDone = sessionStorage.getItem(AUTH_DONE_KEY) === 'true';
 // Returns true if it handled an auth page, false if this is a normal form page.
 async function tryWorkdaySignIn() {
   if (!/myworkdayjobs\.com/i.test(window.location.hostname)) return false;
-  if (authDone) return false;
+  //if (authDone) return false;
 
   // Detect auth page by its unique submit buttons (rendered async, wait up to 6s)
   // aria-hidden="true"
@@ -71,7 +71,6 @@ async function tryWorkdaySignIn() {
       log('Clicking Sign In');
       authDone = true;
       sessionStorage.setItem(AUTH_DONE_KEY, 'true');
-			log('auth Done!!!!!!!!');
       nativeClick(submitBtn);
     }
   }

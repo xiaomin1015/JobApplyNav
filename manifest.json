@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "Automates job application navigation by interacting with Simplify autofill and advancing multi-page forms.",
 
-  "permissions": ["activeTab", "scripting", "storage", "tabs"],
+  "permissions": ["activeTab", "scripting", "storage", "tabs", "downloads"],
 
   "host_permissions": ["<all_urls>"],
 
@@ -22,18 +22,21 @@
         "*://*.oraclecloud.com/*",
         "*://*.oracle.com/*",
         "*://*.smartrecruiters.com/*",
-        "*://*.ashbyhq.com/*"
+        "*://*.ashbyhq.com/*",
+        "*://*.successfactors.eu/*",
+        "*://*.successfactors.com/*"
       ],
       "js": [
         "src/content/config.js",
         "src/content/utils.js",
+        "src/content/capture.js",
         "src/content/panel.js",
         "src/content/workday-auth.js",
         "src/content/simplify-bridge.js",
-        "src/content/page-navigator.js",
+        "src/content/next-page.js",
         "src/content/personal-info.js",
         "src/content/autofill.js",
-        "src/content/navigation.js",
+        "src/content/new-page-watcher.js",
         "src/content/content.js"
       ],
       "run_at": "document_idle"
