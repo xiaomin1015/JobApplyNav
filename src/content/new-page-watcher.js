@@ -5,6 +5,25 @@
 
 let lastUrl = location.href;
 
+// Shared lock — prevents onUrlChange and the form-change watcher from running
+// tryWorkdaySignIn concurrently (which produces duplicate timeout logs and double
+// startAutofillFlow calls).
+let _launchLock = false;
+
+function launchAutofill(source) {
+  if (_launchLock) return;
+  if (!['idle', 'done', 'paused'].includes(state)) return;
+  _launchLock = true;
+  tryWorkdaySignIn().then(wasAuthPage => {
+    _launchLock = false;
+    if (wasAuthPage) return;
+    if (!['idle', 'done', 'paused'].includes(state)) return;
+    log(`Auto-starting autofill (${source})`);
+    userClickedPage = false;
+    startAutofillFlow();
+  });
+}
+
 function onUrlChange() {
   if (location.href === lastUrl) return;
   lastUrl = location.href;
@@ -14,24 +33,13 @@ function onUrlChange() {
     log('Resetting state to idle after navigation');
     setState('idle');
   }
-  userClickedPage = false;
 
   // Re-inject panel if Workday's SPA replaced the body
   setTimeout(() => {
     if (!document.getElementById('jobnav-panel')) injectPanel();
   }, 500);
 
-  // Handle auth pages or auto-start autofill on form pages
-  tryWorkdaySignIn().then(wasAuthPage => {
-    if (!wasAuthPage) {
-      setTimeout(() => {
-        if (state === 'idle' || state === 'done') {
-          log('Auto-starting autofill flow on new page');
-          startAutofillFlow();
-        }
-      }, 1500);
-    }
-  });
+  setTimeout(() => launchAutofill('url-change'), 1500);
 }
 
 // Patch history API to catch SPA navigation
@@ -65,9 +73,7 @@ new MutationObserver(() => {
   clearTimeout(_formChangeTimer);
   _formChangeTimer = setTimeout(() => {
     if (!['idle', 'done', 'paused'].includes(state)) return;
-    log('Form content changed (same-URL transition) — resetting state and starting autofill');
-    setState('idle');
-    userClickedPage = false;
-    startAutofillFlow();
+    log('Form content changed (same-URL transition)');
+    launchAutofill('form-change');
   }, 1500);
 }).observe(document.body, { childList: true, subtree: true });

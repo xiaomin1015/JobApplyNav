@@ -6,7 +6,7 @@ const STATE_LABELS = {
   idle:                 'Idle',
   waiting_for_simplify: 'Detecting Simplify…',
   autofilling:          'Autofilling…',
-  filling_personal:     'Filling personal info…',
+  filling_check:        'Filling personal info & checking',
   navigating:           'Navigating…',
   done:                 'Done ✓',
   paused:               'Paused — click → Next',
@@ -16,7 +16,7 @@ const STATE_COLORS = {
   idle:                 '#6b7280',
   waiting_for_simplify: '#f59e0b',
   autofilling:          '#3b82f6',
-  filling_personal:     '#06b6d4',
+  filling_check:        '#06b6d4',
   navigating:           '#8b5cf6',
   done:                 '#10b981',
   paused:               '#f59e0b',
@@ -117,7 +117,12 @@ function injectPanel() {
   });
 
   startBtn.addEventListener('click', () => startAutofillFlow());
-  stopBtn.addEventListener('click', () => { stopRequested = true; setState('idle'); });
+  stopBtn.addEventListener('click', () => {
+    log('Stop requested by user');
+    stopRequested = true;
+    try { pauseSimplify(); } catch (_) { log('pauseSimplify threw on stop', 'warn'); }
+    setState('idle');
+  });
   panel.querySelector('#jobnav-next').addEventListener('click', () => {
     clickNextButton({ timeoutMs: 5000 }).then(ok => {
       log(ok ? 'Next clicked on extension panel' : 'Next button not found', ok ? 'info' : 'warn');
@@ -136,7 +141,7 @@ function updatePanel(s) {
   badgeEl.style.background = STATE_COLORS[s] ?? '#6b7280';
   const isRunning = !['idle', 'done', 'paused'].includes(s);
   startBtn.disabled = isRunning;
-  stopBtn.disabled  = !isRunning;
+  stopBtn.disabled  = false;
 
   // Step indicator — optional, hides itself if Workday progress bar isn't found
   const stepEl = document.getElementById('jobnav-step');

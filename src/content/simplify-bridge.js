@@ -27,16 +27,23 @@ function clearSimplifyCache() {
 
 function getSimplifyRoot() {
   if (_cachedRoot) return _cachedRoot;
-  const known = document.querySelector(SHADOW_HOST_SEL)?.shadowRoot;
-  if (known) {
-		_cachedRoot = known;
-		return known;
-	}
-  // Fallback: scan all shadow roots for #fill-button
+  // Scan all .simplify-jobs-shadow-root hosts — there may be many (one per job listing widget),
+  // only one of them contains #fill-button (the active autofill panel)
+  for (const host of document.querySelectorAll(SHADOW_HOST_SEL)) {
+    const btn = host.shadowRoot?.querySelector(FILL_BTN_SEL);
+    if (btn) {
+      _cachedRoot = host.shadowRoot;
+      _cachedBtn  = btn;
+      return _cachedRoot;
+    }
+  }
+  // Fallback: scan all shadow roots on the page
   for (const el of document.querySelectorAll('*')) {
-    if (el.shadowRoot?.querySelector(FILL_BTN_SEL)) {
+    const btn = el.shadowRoot?.querySelector(FILL_BTN_SEL);
+    if (btn) {
       _cachedRoot = el.shadowRoot;
-			log(`getSimplifyRoot via fallback scan on ${el.tagName}#${el.id}.${el.className.slice(0,40)}`, 'warn');
+      _cachedBtn  = btn;
+      log(`getSimplifyRoot via fallback scan on ${el.tagName}#${el.id}.${el.className.slice(0,40)}`, 'warn');
       return _cachedRoot;
     }
   }
@@ -201,3 +208,14 @@ function waitForPauseButtonGone({ timeoutMs = 60000 } = {}) {
   });
 }
 */
+
+// Clicks Simplify's "Pause fill" button if it is currently visible.
+// Called when watchUntilComplete times out so Simplify stops mid-fill cleanly.
+function pauseSimplify() {
+  const root = getSimplifyRoot();
+  if (!root) { log('pauseSimplify: Simplify shadow root not found', 'warn'); return false; }
+  const btn = root.querySelector('[aria-label="Pause fill"], [title="Pause fill"]');
+  if (btn) { log('pauseSimplify: clicking pause button'); nativeClick(btn); return true; }
+  log('pauseSimplify: pause button not found', 'warn');
+  return false;
+}

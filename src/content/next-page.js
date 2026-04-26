@@ -74,8 +74,14 @@ const ATS_CONFIGS = [
   {
     name: 'Generic',
     hostPattern: /.*/,
-    nextSelectors: ['button[aria-label*="Next"]', 'button[aria-label*="Continue"]', 'button:not([disabled])'],
-    filterByText: ['next', 'continue', 'save and continue', 'proceed', 'submit'],
+    nextSelectors: [
+      'button[aria-label*="Next"]',
+      'button[aria-label*="Continue"]',
+      'button[type="submit"]',          // catches btn--pill and other custom submit buttons
+      'button:not([disabled])',
+    ],
+    filterByText: ['next', 'continue', 'save and continue', 'proceed', 'submit', 'submit application'],
+    searchIframes: true,
   },
 ];
 
@@ -83,7 +89,7 @@ function detectATS() {
   return ATS_CONFIGS.find(c => c.hostPattern.test(window.location.href)) ?? ATS_CONFIGS.at(-1);
 }
 
-function findButton(selector, config) {
+function findNextButton(selector, config) {
   const start = Date.now();
   const roots = [document];
   if (config.searchIframes) {
@@ -101,7 +107,7 @@ function findButton(selector, config) {
       }
     } catch (_) {}
   }
-  log(`findButton: "${selector}" not found (${Date.now() - start}ms)`);
+  log(`next button: "${selector}" not found (${Date.now() - start}ms)`);
   return null;
 }
 
@@ -209,10 +215,12 @@ function diagnoseBlockers() {
       }
     }
 
-    // 3. Visible error/alert banners
+    // 3. Visible error/alert banners — skip success/info confirmations
     for (const el of root.querySelectorAll('[role="alert"], .error-message, [class*="error"], [class*="Error"]')) {
       const text = el.textContent.trim().slice(0, 120);
-      if (text) issues.push(`Alert: "${text}"`);
+      if (!text) continue;
+      if (/successfully|success|uploaded|saved|complete/i.test(text)) continue;
+      issues.push(`Alert: "${text}"`);
     }
   }
 
@@ -255,18 +263,21 @@ async function clickNextButton({ timeoutMs = 12000 } = {}) {
 
     const attempt = () => {
       for (const sel of config.nextSelectors) {
-        const btn = findButton(sel, config);
+        const btn = findNextButton(sel, config);
         if (btn) {
           if (!btn.disabled) {
-            log(`Clicking Next [${config.name}]: "${btn.textContent.trim().slice(0, 30)}"`);
-            btn.click();
+            const btnText = btn.textContent.trim();
+            log(`Clicking Next [${config.name}]: "${btnText.slice(0, 30)}"`);
+            // Auto-download logs when this is the final submit button
+            if (/submit/i.test(btnText)) downloadLogs();
+            nativeClick(btn);
             resolve(true);
             // verifyNavigation commented out — relying on autofill.js restart timer instead
             // const beforeSnap = snapPage();
             // verifyNavigation(beforeSnap).then(navigated => resolve(navigated));
             return;
           } else {
-						log(`Next button found but disabled: "${btn.textContent.trim().slice(0, 40)}"`, 'warn');
+						//log(`Next button found but disabled: "${btn.textContent.trim().slice(0, 40)}"`, 'warn');
 					}
         }
       }

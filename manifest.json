@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "Automates job application navigation by interacting with Simplify autofill and advancing multi-page forms.",
 
-  "permissions": ["activeTab", "scripting", "storage", "tabs"],
+  "permissions": ["activeTab", "scripting", "storage", "tabs", "downloads"],
 
   "host_permissions": ["<all_urls>"],
 
@@ -29,6 +29,7 @@
       "js": [
         "src/content/config.js",
         "src/content/utils.js",
+        "src/content/capture.js",
         "src/content/panel.js",
         "src/content/workday-auth.js",
         "src/content/simplify-bridge.js",

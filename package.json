@@ -1,0 +1,11 @@
+{
+  "name": "job-apply-navigator",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:integration": "node --test tests/*.integration.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.0"
+  }
+}
